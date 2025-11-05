@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>DIE BY THE GUN: The Quick and the Dead</title>
+<style>
+  body { text-align:center; background:#f4e4c1; font-family:Arial; }
+  #arena { display:flex; justify-content:space-around; margin-top:40px; }
+  .char { width:600px; }
+  #msg { font-size:2rem; margin-top:20px; }
+  #flash {
+    width:100%; height:100vh;
+    position:fixed; top:0; left:0;
+    background:white; opacity:0;
+    pointer-events:none; transition:opacity 0.1s;
+  }
+  button{ font-size:1.5rem; padding:12px 20px; margin:10px; }
+</style>
+</head>
+<body>
+
+<h1>DIE BY THE GUN: The Quick and the Dead</h1>
+
+<div id="arena">
+  <img id="player" class="char" src="player_idle.png">
+  <img id="npc" class="char" src="npc_idle.png">
+</div>
+
+<div id="msg">Wait for the signal…</div>
+
+<button id="shootBtn" disabled>FIRE!</button>
+<button id="resetBtn" style="display:none;">RESET</button>
+
+<div id="flash"></div>
+
+<script>
+let ready=false, enemyTimeout, start;
+
+function showFlash(){
+  flash.style.opacity=1;
+  setTimeout(()=>flash.style.opacity=0,100);
+}
+
+function setSprite(target, state){
+  document.getElementById(target).src = `${target}_${state}.png`;
+}
+
+function reset(){
+  resetBtn.style.display="none";
+  shootBtn.disabled=true;
+
+  ready=false;
+  msg.textContent="Wait for the signal…";
+  setSprite("player","idle");
+  setSprite("npc","idle");
+
+  let delay = Math.random()*3000+1500;
+
+  setTimeout(()=>{
+    setSprite("npc","ready");
+    setSprite("player","ready");
+    msg.textContent="...Get ready...";
+  }, delay-800);
+
+  setTimeout(()=>{
+    ready=true;
+    start=performance.now();
+    shootBtn.disabled=false;
+    msg.textContent="DRAW!";
+  }, delay);
+
+  enemyTimeout=setTimeout(()=>enemyFires(), delay+700);
+}
+
+function endRound(){
+  shootBtn.disabled=true;
+  resetBtn.style.display="inline-block";
+}
+
+function enemyFires(){
+  if(!ready) return;
+  ready=false;
+  setSprite("npc","shoot");
+  setSprite("player","die");
+  showFlash();
+  msg.textContent="You hesitated — you're shot! 💀";
+  endRound();
+}
+
+function playerFire(){
+  if(!ready){
+    msg.textContent="Too early! FOUL ❌";
+    setSprite("player","shoot");
+    showFlash();
+    endRound();
+    return;
+  }
+
+  let reaction = performance.now()-start;
+  clearTimeout(enemyTimeout);
+  ready=false;
+
+  setSprite("player","shoot");
+  showFlash();
+  setSprite("npc","die");
+
+  msg.textContent=`Hit! Reaction: ${reaction.toFixed(0)}ms 🔫`;
+  endRound();
+}
+
+shootBtn.onclick = playerFire;
+resetBtn.onclick = reset;
+
+document.addEventListener("keydown", e=>{
+  if(e.code==="Space") playerFire();
+});
+
+// start immediately
+reset();
+</script>
+</body>
+</html>
